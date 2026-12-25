@@ -688,3 +688,22 @@ func Example_log_cdp_traffic() {
 
 	rod.New().Client(cdp).MustConnect().MustPage("http://mdn.dev")
 }
+
+// Some browsers only accept a CDP connection that carries a header, such as an access token.
+// Dial with [cdp.StartWithURL] and pass the client to rod. Roar, a macOS browser, is one of them:
+// it wants the X-Roar-Token header.
+func Example_connect_with_header() {
+	u := "ws://127.0.0.1:9222/devtools/browser/ID"
+	header := http.Header{"X-Roar-Token": {"TOKEN"}}
+
+	client := cdp.MustStartWithURL(context.Background(), u, header)
+	browser := rod.New().Client(client).MustConnect()
+
+	// Open a tab of our own in the background and close only that tab.
+	// Browser.Close would quit the browser we attached to.
+	page, err := browser.Page(proto.TargetCreateTarget{URL: "https://example.com", Background: true})
+	utils.E(err)
+	defer page.MustClose()
+
+	fmt.Println(page.MustWaitLoad().MustInfo().Title)
+}
