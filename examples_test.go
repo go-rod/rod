@@ -165,12 +165,9 @@ func Example_context_and_EachEvent() {
 	}
 }
 
-// We use "Must" prefixed functions to write example code. But in production you may want to use
-// the no-prefix version of them.
-// About why we use "Must" as the prefix, it's similar to https://golang.org/pkg/regexp/#MustCompile
+// Use Connect and Page instead of MustConnect and MustPage to handle setup
+// errors explicitly. Both styles of element lookup below use the same page.
 func Example_error_handling() {
-	page := rod.New().MustConnect().MustPage("https://mdn.dev")
-
 	// We use Go's standard way to check error types, no magic.
 	check := func(err error) {
 		var evalErr *rod.EvalError
@@ -183,7 +180,18 @@ func Example_error_handling() {
 		}
 	}
 
-	// The two code blocks below are doing the same thing in two styles:
+	browser := rod.New()
+	if err := browser.Connect(); err != nil {
+		check(err)
+		return
+	}
+	defer func() { check(browser.Close()) }()
+
+	page, err := browser.Page(proto.TargetCreateTarget{URL: "data:text/html,<a>Rod</a>"})
+	if err != nil {
+		check(err)
+		return
+	}
 
 	// The block below is better for debugging or quick scripting. We use panic to short-circuit logics.
 	// So that we can take advantage of fluent interface (https://en.wikipedia.org/wiki/Fluent_interface)
@@ -211,6 +219,10 @@ func Example_error_handling() {
 		}
 		fmt.Println(html)
 	}
+
+	// Output:
+	// <a>Rod</a>
+	// <a>Rod</a>
 }
 
 // Example_search shows how to use Search to get element inside nested iframes or shadow DOMs.
