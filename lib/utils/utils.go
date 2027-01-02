@@ -137,9 +137,16 @@ func OutputFile(p string, data interface{}) error {
 	case string:
 		bin = []byte(t)
 	case io.Reader:
-		f, _ := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o664)
-		_, err := io.Copy(f, t)
-		return err
+		f, err := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o664)
+		if err != nil {
+			return err
+		}
+		_, copyErr := io.Copy(f, t)
+		closeErr := f.Close()
+		if copyErr != nil {
+			return copyErr
+		}
+		return closeErr
 	default:
 		bin = MustToJSONBytes(data)
 	}
